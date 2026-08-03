@@ -1,0 +1,2 @@
+# ssg
+Secure Seed Generator
