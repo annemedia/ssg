@@ -540,9 +540,22 @@ class SecureSeedGenerator {
             generationTimeSeconds: +((performance.now() - startTime) / 1000).toFixed(2)
         };
     }
-
-     
     
+     /**
+     * @param {Object|boolean} [options]
+     *
+     * Examples:
+     *   generateAutoSeed()
+     *   generateAutoSeed(true)
+     *   generateAutoSeed({ mandatoryUserInput: true })
+     *   generateAutoSeed({
+     *     mandatoryUserInput: true,
+     *     minEvents: 150,
+     *     minTimeMs: 4000,
+     *     maxTimeMs: 15000,
+     *     minDistance: 800
+     *   })
+     */
     static async generateAutoSeed(options = {}) {
         let opts = {};
         if (typeof options === "boolean") {
