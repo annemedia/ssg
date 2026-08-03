@@ -235,7 +235,6 @@ class SecureSeedGenerator {
         }
     }
 
-    
     static collectUserInput(opts = {}) {
         const {
             mandatory = false,
@@ -245,24 +244,30 @@ class SecureSeedGenerator {
             minDistance = mandatory ? 600 : 0
         } = opts;
 
-        return new Promise(resolve => {
+        return new Promise((resolve) => {
             const events = [];
             let totalDistance = 0;
-            let lastX = null, lastY = null;
+            let lastX = null;
+            let lastY = null;
             const positions = new Set();
             const startTime = performance.now();
             let finished = false;
+            let checker = null;
+            let hardTimeout = null;
 
             const cleanup = () => {
                 document.removeEventListener("pointermove", handler);
                 document.removeEventListener("mousemove", handler);
                 document.removeEventListener("touchmove", handler);
+                if (checker) clearInterval(checker);
+                if (hardTimeout) clearTimeout(hardTimeout);
             };
 
             const finish = (usedFallback = false) => {
-                if (finished) return;
+                if (finished) return;          
                 finished = true;
                 cleanup();
+
                 resolve({
                     data: events.join("|"),
                     usedFallback,
@@ -275,7 +280,7 @@ class SecureSeedGenerator {
                 });
             };
 
-            const handler = e => {
+            const handler = (e) => {
                 const p = e.touches ? e.touches[0] : e;
                 const x = p.clientX | 0;
                 const y = p.clientY | 0;
@@ -287,11 +292,11 @@ class SecureSeedGenerator {
                 }
                 lastX = x;
                 lastY = y;
-                positions.add(`${x >> 3},${y >> 3}`); 
+                positions.add(`${x >> 3},${y >> 3}`);
 
                 events.push(
-                    `${x},${y},${e.timeStamp|0},${performance.now()},` +
-                    `${p.pressure||0},${e.pointerType||0},${e.movementX||0},${e.movementY||0}`
+                    `${x},${y},${e.timeStamp | 0},${performance.now()},` +
+                    `${p.pressure || 0},${e.pointerType || 0},${e.movementX || 0},${e.movementY || 0}`
                 );
             };
 
@@ -299,23 +304,18 @@ class SecureSeedGenerator {
             document.addEventListener("mousemove", handler, { passive: true });
             document.addEventListener("touchmove", handler, { passive: true });
 
-            
-            const checker = setInterval(() => {
+            checker = setInterval(() => {
                 const elapsed = performance.now() - startTime;
                 const enoughEvents = events.length >= minEvents;
                 const enoughTime = elapsed >= minTimeMs;
                 const enoughDistance = totalDistance >= minDistance;
 
                 if (enoughEvents && enoughTime && enoughDistance) {
-                    clearInterval(checker);
-                    
                     setTimeout(() => finish(false), 400);
                 }
 
                 if (elapsed >= maxTimeMs) {
-                    clearInterval(checker);
                     if (mandatory && (events.length < minEvents || totalDistance < minDistance)) {
-                        
                         finish(true); 
                     } else {
                         finish(false);
@@ -323,17 +323,13 @@ class SecureSeedGenerator {
                 }
             }, 150);
 
-            
-            setTimeout(() => {
-                clearInterval(checker);
-                if (!finished) {
-                    if (mandatory && events.length < minEvents) {
-                        finish(true);
-                    } else {
-                        finish(false);
-                    }
+            hardTimeout = setTimeout(() => {
+                if (mandatory && events.length < minEvents) {
+                    finish(true);
+                } else {
+                    finish(false);
                 }
-            }, maxTimeMs + 500);
+            }, maxTimeMs + 800);
         });
     }
 
@@ -545,21 +541,7 @@ class SecureSeedGenerator {
         };
     }
 
-     /**
-     * @param {Object|boolean} [options]
-     *
-     * Examples:
-     *   generateAutoSeed()
-     *   generateAutoSeed(true)
-     *   generateAutoSeed({ mandatoryUserInput: true })
-     *   generateAutoSeed({
-     *     mandatoryUserInput: true,
-     *     minEvents: 150,
-     *     minTimeMs: 4000,
-     *     maxTimeMs: 15000,
-     *     minDistance: 800
-     *   })
-     */
+     
     
     static async generateAutoSeed(options = {}) {
         let opts = {};
